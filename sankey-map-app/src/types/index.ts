@@ -2,6 +2,12 @@ export interface PatientFlow {
   startLocation: string;
   endHospital: string;
   nrPatients: number;
+  historicalData?: YearlyPatientFlow[];
+}
+
+export interface YearlyPatientFlow {
+  year: number;
+  patients: number;
 }
 
 export interface Location {
@@ -15,6 +21,7 @@ export interface FlowData {
   source: Location;
   target: Location;
   value: number;
+  historicalData?: YearlyPatientFlow[];
 }
 
 export interface SankeyNode {

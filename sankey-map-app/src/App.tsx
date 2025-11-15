@@ -1,11 +1,9 @@
 import { useState, useMemo } from 'react';
-import { MapContainer } from 'react-leaflet';
 import type { PatientFlow, FlowData, Location } from './types';
 import { locations, getLocationByName } from './data/locations';
 import { samplePatientFlows } from './data/sampleData';
 import { DataLoader } from './components/DataLoader';
 import { MapView } from './components/MapView';
-import { SankeyOverlay } from './components/SankeyOverlay';
 import { InfoPanel } from './components/InfoPanel';
 import './App.css';
 
@@ -27,11 +25,14 @@ function App() {
           return null;
         }
 
-        return {
+        const flowData: FlowData = {
           source,
           target,
           value: flow.nrPatients,
+          historicalData: flow.historicalData,
         };
+        
+        return flowData;
       })
       .filter((flow): flow is FlowData => flow !== null);
   }, [patientFlows]);
@@ -86,24 +87,14 @@ function App() {
       <div className="app-content">
         <div className="map-wrapper">
           {filteredFlows.length > 0 ? (
-            <MapContainer
-              center={[68.5, 17.0]}
-              zoom={6}
-              style={{ height: '100%', width: '100%' }}
-            >
-              <MapView
-                locations={activeLocations}
-                flows={filteredFlows}
-                selectedFlow={selectedFlow}
-                onLocationClick={handleLocationClick}
-              />
-              <SankeyOverlay
-                flows={filteredFlows}
-                selectedFlow={selectedFlow}
-                onFlowHover={setHoveredFlow}
-                onFlowClick={handleFlowClick}
-              />
-            </MapContainer>
+            <MapView
+              locations={activeLocations}
+              flows={filteredFlows}
+              selectedFlow={selectedFlow}
+              onLocationClick={handleLocationClick}
+              onFlowHover={setHoveredFlow}
+              onFlowClick={handleFlowClick}
+            />
           ) : (
             <div className="empty-state">
               <h2>No Data Loaded</h2>

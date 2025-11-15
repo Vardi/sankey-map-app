@@ -1,5 +1,6 @@
 import React from 'react';
 import type { FlowData } from '../types';
+import { TimeSeriesChart } from './TimeSeriesChart';
 
 interface InfoPanelProps {
   flows: FlowData[];
@@ -70,12 +71,21 @@ export const InfoPanel: React.FC<InfoPanelProps> = ({
               <span className="location-badge hospital">{displayFlow.target.name}</span>
             </div>
             <div className="patient-count">
-              <strong>{displayFlow.value.toLocaleString()}</strong> patients
+              <strong>{displayFlow.value.toLocaleString()}</strong> patients (2025)
             </div>
             <div className="percentage">
               {((displayFlow.value / totalPatients) * 100).toFixed(1)}% of total
             </div>
           </div>
+
+          {/* Show historical data chart only for selected flows (not hovered) */}
+          {selectedFlow && !hoveredFlow && displayFlow.historicalData && displayFlow.historicalData.length > 0 && (
+            <TimeSeriesChart
+              data={displayFlow.historicalData}
+              sourceName={displayFlow.source.name}
+              targetName={displayFlow.target.name}
+            />
+          )}
         </div>
       )}
 

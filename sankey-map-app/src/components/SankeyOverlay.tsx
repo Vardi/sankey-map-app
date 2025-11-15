@@ -17,24 +17,38 @@ export const SankeyOverlay: React.FC<SankeyOverlayProps> = ({
 }) => {
   const map = useMap();
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoveredFlow, setHoveredFlow] = useState<FlowData | null>(null);
 
   useEffect(() => {
-    if (!svgRef.current || flows.length === 0) return;
+    if (!map || flows.length === 0) return;
+
+    // Create a custom pane for the overlay
+    const overlayPane = map.createPane('sankeyOverlay');
+    overlayPane.style.zIndex = '400';
+    overlayPane.style.pointerEvents = 'all';
 
     const updatePaths = () => {
+      if (!svgRef.current) return;
+      
       const svg = svgRef.current;
-      if (!svg) return;
-
+      const mapContainer = map.getContainer();
+      const bounds = mapContainer.getBoundingClientRect();
+      
       // Clear existing paths
       svg.innerHTML = '';
+      
+      // Set SVG dimensions to match map container
+      svg.setAttribute('width', bounds.width.toString());
+      svg.setAttribute('height', bounds.height.toString());
 
       // Get max flow for scaling
       const maxFlow = Math.max(...flows.map(f => f.value));
 
       flows.forEach((flow) => {
-        const sourcePoint = map.latLngToLayerPoint([flow.source.lat, flow.source.lng]);
-        const targetPoint = map.latLngToLayerPoint([flow.target.lat, flow.target.lng]);
+        // Convert lat/lng to container pixel coordinates
+        const sourcePoint = map.latLngToContainerPoint([flow.source.lat, flow.source.lng]);
+        const targetPoint = map.latLngToContainerPoint([flow.target.lat, flow.target.lng]);
 
         // Calculate control points for smooth curves
         const dx = targetPoint.x - sourcePoint.x;
@@ -123,28 +137,58 @@ export const SankeyOverlay: React.FC<SankeyOverlayProps> = ({
       });
     };
 
+    // Initial render
     updatePaths();
 
-    // Update paths when map moves or zooms
-    map.on('zoom move', updatePaths);
+    // Update on map events - use 'end' events to ensure transformations are complete
+    const handleUpdate = () => {
+      // Small delay to ensure Leaflet has finished its internal updates
+      requestAnimationFrame(updatePaths);
+    };
+
+    map.on('zoomend', handleUpdate);
+    map.on('moveend', handleUpdate);
+    map.on('resize', handleUpdate);
+    
+    // Also update during zoom/move for smoother experience
+    map.on('zoom', updatePaths);
+    map.on('move', updatePaths);
 
     return () => {
-      map.off('zoom move', updatePaths);
+      map.off('zoomend', handleUpdate);
+      map.off('moveend', handleUpdate);
+      map.off('resize', handleUpdate);
+      map.off('zoom', updatePaths);
+      map.off('move', updatePaths);
+      
+      if (map.getPane('sankeyOverlay')) {
+        map.getPane('sankeyOverlay')?.remove();
+      }
     };
   }, [map, flows, selectedFlow, hoveredFlow, onFlowHover, onFlowClick]);
 
   return (
-    <svg
-      ref={svgRef}
+    <div
+      ref={containerRef}
       style={{
         position: 'absolute',
         top: 0,
         left: 0,
         width: '100%',
         height: '100%',
-        pointerEvents: 'all',
+        pointerEvents: 'none',
         zIndex: 400,
       }}
-    />
+    >
+      <svg
+        ref={svgRef}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          pointerEvents: 'all',
+        }}
+      />
+    </div>
   );
 };

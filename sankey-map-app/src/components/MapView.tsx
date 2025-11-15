@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import type { Location, FlowData } from '../types';
+import { SankeyOverlay } from './SankeyOverlay';
 import 'leaflet/dist/leaflet.css';
 
 // Fix for default marker icons in React-Leaflet
@@ -41,6 +42,8 @@ interface MapViewProps {
   flows: FlowData[];
   selectedFlow: FlowData | null;
   onLocationClick?: (location: Location) => void;
+  onFlowHover?: (flow: FlowData | null) => void;
+  onFlowClick?: (flow: FlowData) => void;
 }
 
 // Component to handle map viewport updates
@@ -67,6 +70,8 @@ export const MapView: React.FC<MapViewProps> = ({
   flows,
   selectedFlow,
   onLocationClick,
+  onFlowHover,
+  onFlowClick,
 }) => {
   const mapRef = useRef<L.Map | null>(null);
 
@@ -99,6 +104,13 @@ export const MapView: React.FC<MapViewProps> = ({
         />
 
         {flows.length > 0 && <MapController flows={flows} />}
+
+        <SankeyOverlay
+          flows={flows}
+          selectedFlow={selectedFlow}
+          onFlowHover={onFlowHover}
+          onFlowClick={onFlowClick}
+        />
 
         {locations.map((location, idx) => {
           const stats = getLocationStats(location);
